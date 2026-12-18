@@ -30,16 +30,18 @@ for (let z = 1; z < 21; z++) {
 }
 
 /**
- * Makes exact opaque black (0,0,0,255) pixels transparent, in place.
- * GFW treats that value as a mask: Global Nature Watch's tile decoder (layer-manager
- * decoded-layer shader) discards it on every decoded layer. Since v20260327 these tiles
- * carry large opaque-black areas that render as solid black without this.
+ * Makes pure black (0,0,0) pixels transparent at any alpha, in place.
+ * GFW marks no-data with opaque black (0,0,0,255); Global Nature Watch's tile decoder
+ * (layer-manager decoded-layer shader) discards that exact value. On lower zoom levels the
+ * mask is blended during downsampling into semi-transparent black, which that exact match
+ * misses, so any alpha is cleared here. No color in this layer's ramp is black, so no data
+ * values are hidden.
  * @param data - RGBA pixel array from the tile canvas
  */
 function clearMaskPixels(data: Uint8ClampedArray): void {
   for (let i = 0; i < data.length; i += 4) {
-    const isOpaqueBlack = data[i] === 0 && data[i + 1] === 0 && data[i + 2] === 0 && data[i + 3] === 255;
-    if (isOpaqueBlack) {
+    const isBlack = data[i] === 0 && data[i + 1] === 0 && data[i + 2] === 0;
+    if (isBlack) {
       data[i + 3] = 0;
     }
   }
